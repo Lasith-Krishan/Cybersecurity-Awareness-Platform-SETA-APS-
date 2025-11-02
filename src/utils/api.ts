@@ -1,5 +1,6 @@
 // API utility for making requests to the backend
-const API_BASE_URL = 'https://aps-lanaka-seta-web-app-production.up.railway.app/api'; // Use Next.js API routes as proxy
+const API_BASE_URL = '/api'; // Use Next.js API routes as proxy
+console.log('🔍 Using Next.js API routes as proxy to backend');
 
 // Registration response from backend
 interface RegisterResponse {
@@ -39,7 +40,17 @@ async function apiRequest<T = any>(
   options: RequestInit = {}
 ): Promise<T> {
   try {
-    const url = `${API_BASE_URL}${endpoint}`;
+      // Fix URL construction to avoid double /api
+      let url;
+      if (endpoint.startsWith('http')) {
+        url = endpoint;
+      } else if (endpoint.startsWith('/api/')) {
+        // If endpoint already has /api/, use it as-is
+        url = endpoint;
+      } else {
+        // Otherwise prepend API_BASE_URL
+        url = `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
+      }
     const config: RequestInit = {
       headers: {
         'Content-Type': 'application/json',
@@ -57,16 +68,30 @@ async function apiRequest<T = any>(
       };
     }
 
-    console.log('Making API request to:', url);
-    console.log('Config:', config);
+    console.log('🚀 Making API request to:', url);
+    console.log('📋 Config:', config);
+    console.log('🌐 Full URL being called:', new URL(url, window.location.origin).href);
 
     const response = await fetch(url, config);
     
-    console.log('Response status:', response.status);
-    console.log('Response headers:', Object.fromEntries(response.headers.entries()));
+    console.log('📊 Response status:', response.status);
+    console.log('📄 Response headers:', Object.fromEntries(response.headers.entries()));
+    console.log('🔗 Response URL:', response.url);
 
-    const data = await response.json();
-    console.log('Response data:', data);
+    // First get the response text to see what we actually received
+    const responseText = await response.text();
+    console.log('📝 Raw response text:', responseText.substring(0, 200) + '...');
+    
+    // Try to parse as JSON
+    let data;
+    try {
+      data = JSON.parse(responseText);
+      console.log('✅ Parsed JSON data:', data);
+    } catch (parseError) {
+      console.error('❌ JSON parse error:', parseError);
+      console.error('🔍 Response was HTML, not JSON. Full response:', responseText);
+      throw new Error('Server returned HTML instead of JSON. Check if the API endpoint exists.');
+    }
 
     if (!response.ok) {
       throw new Error(data.message || data.error || `HTTP ${response.status}: ${response.statusText}`);
@@ -97,14 +122,14 @@ export const authApi = {
     department: string;
     role?: string;
   }): Promise<RegisterResponse> {
-    return apiRequest<RegisterResponse>('/auth/register', {
+    return apiRequest<RegisterResponse>('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify(userData),
     });
   },
 
   async login(credentials: { email: string; password: string }): Promise<LoginResponse> {
-    return apiRequest<LoginResponse>('/auth/login', {
+    return apiRequest<LoginResponse>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify(credentials),
     });

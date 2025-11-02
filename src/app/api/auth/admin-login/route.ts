@@ -10,7 +10,7 @@ export async function POST(request: NextRequest) {
     })
 
     // Forward the request to the backend API
-    const backendResponse = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/auth/admin-login`, {
+        const backendResponse = await fetch(`${process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001'}/api/auth/admin-login`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
